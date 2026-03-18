@@ -3,11 +3,13 @@ import {OrderSummary} from "@/app/cart/order-summary";
 import {PromotionCode} from "@/app/cart/promotion-code";
 import {query} from "@/lib/vendure/api";
 import {GetActiveOrderQuery} from "@/lib/vendure/queries";
+import {getActiveOrderInput, getPunchOutSID} from "@/lib/punchout";
 
 export async function Cart() {
-    "use cache: private"
+    const activeOrderInput = await getActiveOrderInput();
+    const punchOutSID = await getPunchOutSID();
 
-    const {data} = await query(GetActiveOrderQuery, {}, {
+    const {data} = await query(GetActiveOrderQuery, {activeOrderInput}, {
         useAuthToken: true,
     });
 
@@ -23,8 +25,8 @@ export async function Cart() {
             <CartItems activeOrder={activeOrder}/>
 
             <div className="lg:col-span-1">
-                <OrderSummary activeOrder={activeOrder}/>
-                <PromotionCode activeOrder={activeOrder}/>
+                <OrderSummary activeOrder={activeOrder} isPunchOut={!!punchOutSID}/>
+                {!punchOutSID && <PromotionCode activeOrder={activeOrder}/>}
             </div>
         </div>
     )

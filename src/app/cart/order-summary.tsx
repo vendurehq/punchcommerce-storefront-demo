@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import {Button} from '@/components/ui/button';
 import {Price} from '@/components/commerce/price';
+import {TransferCartButton} from '@/app/punchout/cart/transfer-cart-button';
 
 type ActiveOrder = {
     id: string;
@@ -14,7 +15,7 @@ type ActiveOrder = {
     }> | null;
 };
 
-export async function OrderSummary({activeOrder}: { activeOrder: ActiveOrder }) {
+export async function OrderSummary({activeOrder, isPunchOut}: { activeOrder: ActiveOrder; isPunchOut?: boolean }) {
     return (
         <div className="border rounded-lg p-6 bg-card sticky top-4">
             <h2 className="text-xl font-bold mb-4">Order Summary</h2>
@@ -57,9 +58,13 @@ export async function OrderSummary({activeOrder}: { activeOrder: ActiveOrder }) 
                 </div>
             </div>
 
-            <Button className="w-full" size="lg" asChild>
-                <Link href="/checkout">Proceed to Checkout</Link>
-            </Button>
+            {isPunchOut ? (
+                <TransferCartButton />
+            ) : (
+                <Button className="w-full" size="lg" asChild>
+                    <Link href="/checkout">Proceed to Checkout</Link>
+                </Button>
+            )}
 
             <Button variant="outline" className="w-full mt-2" asChild>
                 <Link href="/">Continue Shopping</Link>

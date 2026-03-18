@@ -17,8 +17,8 @@ export const LoginMutation = graphql(`
 `);
 
 export const AddToCartMutation = graphql(`
-    mutation AddToCart($variantId: ID!, $quantity: Int!) {
-        addItemToOrder(productVariantId: $variantId, quantity: $quantity) {
+    mutation AddToCart($variantId: ID!, $quantity: Int!, $activeOrderInput: ActiveOrderInput) {
+        addItemToOrder(productVariantId: $variantId, quantity: $quantity, activeOrderInput: $activeOrderInput) {
             __typename
             ... on Order {
                 id
@@ -42,8 +42,8 @@ export const AddToCartMutation = graphql(`
 `);
 
 export const RemoveFromCartMutation = graphql(`
-    mutation RemoveFromCart($lineId: ID!) {
-        removeOrderLine(orderLineId: $lineId) {
+    mutation RemoveFromCart($lineId: ID!, $activeOrderInput: ActiveOrderInput) {
+        removeOrderLine(orderLineId: $lineId, activeOrderInput: $activeOrderInput) {
             __typename
             ... on Order {
                 id
@@ -59,8 +59,8 @@ export const RemoveFromCartMutation = graphql(`
 `);
 
 export const AdjustCartItemMutation = graphql(`
-    mutation AdjustCartItem($lineId: ID!, $quantity: Int!) {
-        adjustOrderLine(orderLineId: $lineId, quantity: $quantity) {
+    mutation AdjustCartItem($lineId: ID!, $quantity: Int!, $activeOrderInput: ActiveOrderInput) {
+        adjustOrderLine(orderLineId: $lineId, quantity: $quantity, activeOrderInput: $activeOrderInput) {
             __typename
             ... on Order {
                 id

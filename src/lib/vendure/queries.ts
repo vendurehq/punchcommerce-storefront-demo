@@ -96,8 +96,8 @@ export const GetProductDetailQuery = graphql(`
 `);
 
 export const GetActiveOrderQuery = graphql(`
-    query GetActiveOrder {
-        activeOrder {
+    query GetActiveOrder($activeOrderInput: ActiveOrderInput) {
+        activeOrder(activeOrderInput: $activeOrderInput) {
             id
             code
             state

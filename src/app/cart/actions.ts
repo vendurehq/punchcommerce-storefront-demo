@@ -8,14 +8,17 @@ import {
     RemovePromotionCodeMutation
 } from '@/lib/vendure/mutations';
 import {updateTag} from 'next/cache';
+import {getActiveOrderInput} from '@/lib/punchout';
 
 export async function removeFromCart(lineId: string) {
-    await mutate(RemoveFromCartMutation, {lineId}, {useAuthToken: true});
+    const activeOrderInput = await getActiveOrderInput();
+    await mutate(RemoveFromCartMutation, {lineId, activeOrderInput}, {useAuthToken: true});
     updateTag('cart');
 }
 
 export async function adjustQuantity(lineId: string, quantity: number) {
-    await mutate(AdjustCartItemMutation, {lineId, quantity}, {useAuthToken: true});
+    const activeOrderInput = await getActiveOrderInput();
+    await mutate(AdjustCartItemMutation, {lineId, quantity, activeOrderInput}, {useAuthToken: true});
     updateTag('cart');
 }
 
@@ -23,8 +26,7 @@ export async function applyPromotionCode(formData: FormData) {
     const code = formData.get('code') as string;
     if (!code) return;
 
-    const res = await mutate(ApplyPromotionCodeMutation, {couponCode: code}, {useAuthToken: true});
-    console.log({res: res.data.applyCouponCode})
+    await mutate(ApplyPromotionCodeMutation, {couponCode: code}, {useAuthToken: true});
     updateTag('cart');
 }
 
@@ -32,7 +34,6 @@ export async function removePromotionCode(formData: FormData) {
     const code = formData.get('code') as string;
     if (!code) return;
 
-    const res = await mutate(RemovePromotionCodeMutation, {couponCode: code}, {useAuthToken: true});
-    console.log({removeRes: res.data.removeCouponCode});
+    await mutate(RemovePromotionCodeMutation, {couponCode: code}, {useAuthToken: true});
     updateTag('cart');
 }

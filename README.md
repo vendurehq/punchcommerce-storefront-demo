@@ -4,85 +4,91 @@
   </a>
 </p>
 <h1 align="center">
-  Vendure Next.js Storefront Starter
+  PunchCommerce Storefront Demo
 </h1>
 <h3 align="center">
-    A Next.js 16 storefront starter for Vendure headless commerce
+  A reference implementation for the <a href="https://github.com/vendurehq/community-plugins/tree/main/packages/punchout-gateway-plugin">Vendure PunchOut Gateway Plugin</a>
 </h3>
 <p align="center">
- Use as a foundation to build upon, take inspiration from, or learn the ergonomics of the Vendure Shop API.
+  Based on the <a href="https://github.com/vendurehq/nextjs-starter-vendure">Vendure Next.js Storefront Starter</a>. Shows how to integrate PunchCommerce PunchOut sessions into an existing Vendure storefront.
 </p>
-<h4 align="center">
-  <a href="https://next.vendure.io">Demo</a> |
-  <a href="https://docs.vendure.io">Documentation</a> |
-  <a href="https://vendure.io">Website</a>
-</h4>
 
-## Features
+## What This Demonstrates
 
-**Authentication & Accounts**
-- Customer registration with email verification
-- Login/logout with session management
-- Password reset & change password
-- Email address updates with verification
+This storefront extends the standard Vendure Next.js Starter with PunchOut support:
 
-**Customer Account**
-- Profile management (name, email, password)
-- Address management (create, update, delete, set default)
-- Order history with pagination & detailed order views
+1. **PunchOut landing page** (`/punchout`) — handles the redirect from PunchCommerce, authenticates the buyer, and creates an empty cart for the session
+2. **Session-scoped cart** — all order operations pass `activeOrderInput: { punchout: { sID } }` so the cart is scoped to the PunchOut session
+3. **Transfer cart** — replaces the normal checkout with a "Transfer to Procurement System" button that sends the cart back to PunchCommerce
+4. **Transfer confirmation** (`/punchout/transferred`) — shown after a successful transfer
+5. **PunchOut cart review** (`/punchout/cart`) — dedicated cart view for PunchOut sessions
 
-**Product Browsing**
-- Collections & featured products
-- Product detail pages with variants & galleries
-- Full-text search with faceted filtering
-- Pagination & sorting
+## Limitation: No Parallel Sessions
 
-**Shopping Cart**
-- Add/remove items, adjust quantities
-- Promotion code support
-- Real-time cart updates with totals
+This demo stores the PunchOut `sID` in a **cookie** (`punchout-sid`), which means only one PunchOut session can be active at a time per browser. Starting a new session overwrites the cookie and the previous session's cart becomes inaccessible from the UI.
 
-**Checkout**
-- Multi-step flow: shipping address, delivery method, payment, review
-- Saved address selection
-- Shipping method selection
-- Payment integration
+To support truly parallel sessions (multiple PunchOut tabs open simultaneously), the `sID` should be stored in `sessionStorage` (which is tab-scoped) and passed to server actions explicitly. See the [plugin README](https://github.com/vendurehq/community-plugins/tree/main/packages/punchout-gateway-plugin#parallel-sessions) for details.
 
-**Order Management**
-- Order confirmation page
-- Order tracking with status
-- Detailed order information
+## PunchOut-Specific Files
 
-## Roadmap
+New files added for PunchOut:
 
-- Multi-currency support (coming soon)
-- Multi-language with next-intl (coming soon)
+| File | Purpose |
+| --- | --- |
+| `src/app/punchout/route.ts` | Landing page route handler — authenticates with Vendure, sets cookies, redirects |
+| `src/app/punchout/cart/page.tsx` | PunchOut cart review page |
+| `src/app/punchout/cart/actions.ts` | Server action for cart transfer |
+| `src/app/punchout/cart/transfer-cart-button.tsx` | Client component for the transfer button |
+| `src/app/punchout/transferred/page.tsx` | Confirmation page after transfer |
+| `src/lib/punchout.ts` | PunchOut helpers — auth, sID cookie management, `getActiveOrderInput()` |
+
+Modified files from the starter:
+
+| File | Change |
+| --- | --- |
+| `src/lib/vendure/queries.ts` | Added `$activeOrderInput` to `GetActiveOrderQuery` |
+| `src/lib/vendure/mutations.ts` | Added `$activeOrderInput` to `AddToCart`, `RemoveFromCart`, `AdjustCartItem` |
+| `src/app/product/[slug]/actions.ts` | Passes `activeOrderInput` when adding to cart |
+| `src/app/cart/actions.ts` | Passes `activeOrderInput` when removing/adjusting items |
+| `src/app/cart/cart.tsx` | Passes `activeOrderInput` to cart query, detects PunchOut mode |
+| `src/app/cart/order-summary.tsx` | Shows "Transfer" button instead of "Checkout" in PunchOut mode |
+| `src/components/layout/navbar/navbar-cart.tsx` | Passes `activeOrderInput` to cart count query |
 
 ## Getting Started
 
-First, run the development server:
+### Prerequisites
 
-```bash
-npm run dev
-```
+- A running Vendure server with the [PunchOut Gateway Plugin](https://github.com/vendurehq/community-plugins/tree/main/packages/punchout-gateway-plugin) installed
+- A PunchCommerce account with a configured customer
 
-Open [http://localhost:3001](http://localhost:3001) with your browser to see the result.
+### Setup
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+1. Clone this repository
+2. Install dependencies:
+   ```bash
+   npm install
+   ```
+3. Configure environment variables:
+   ```bash
+   cp .env.example .env.local
+   ```
+   Set `VENDURE_SHOP_API_URL` to your Vendure shop API endpoint (e.g. `http://localhost:3000/shop-api`).
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+4. Start the development server:
+   ```bash
+   npm run dev
+   ```
+   Open [http://localhost:3001](http://localhost:3001).
+
+### Testing the PunchOut Flow
+
+1. Configure PunchCommerce to redirect to `http://localhost:3001/punchout`
+2. Initiate a PunchOut session from PunchCommerce (or navigate directly to `/punchout?sID=test-session&uID=your-customer-uid`)
+3. Browse products and add items to the cart
+4. Go to the cart and click "Transfer to Procurement System"
 
 ## Learn More
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- [PunchOut Gateway Plugin documentation](https://github.com/vendurehq/community-plugins/tree/main/packages/punchout-gateway-plugin)
+- [Vendure documentation](https://docs.vendure.io)
+- [PunchCommerce](https://www.punchcommerce.de)
